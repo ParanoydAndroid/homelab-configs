@@ -4,6 +4,8 @@
 Completed release `2026.11.6` integrating model-tiered subagents, interactive completion audit, CalVer-first release governance, and hook automation.
 
 ## Recent Changes
+- Fixed `vpn-bridge` exit node client return-path routing (priority 5205 for Tailscale route table 52, `tailscale+` INPUT/OUTPUT firewall rules, and TCP MSS clamping in `mesh/compose.yml`).
+- Added `[BACKLOG-004]` to `BACKLOG.md` tracking dynamic end-to-end exit node forwarding verification without hardcoded routing table constants.
 - Completed release `2026.11.6`.
 - Adopted model-tiered subagents (`principal-reviewer` on `pro`, `grep-worker` and `diff-worker` on `flash_lite`) replacing `architect-critic` and `code-auditor`.
 - Transitioned repository versioning policy to CalVer-first (`YYYY.M.D[.N]`), retiring SemVer minor/patch and reserving SemVer major exclusively for breaking changes.
