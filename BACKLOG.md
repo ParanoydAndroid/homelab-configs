@@ -48,6 +48,28 @@ Many initial homelab installations start with a single filesystem pool (e.g., `/
 
 ---
 
+### [BACKLOG-004] Dynamic Tailscale Exit Node Forwarding Verification
+* **Priority**: Medium
+* **Category**: Quality Assurance / Network Testing
+* **Component**: `.harness/suites/test_interconnect.sh`
+* **Trigger**: Future network test architecture refactor.
+
+#### Description
+Design and implement an automated verification test for `vpn-bridge` that validates client internet egress and return-path routing through the Tailscale exit node without hardcoding magic routing table numbers (`52`, `51820`), rule priority values, or internal kernel policy constants.
+
+#### Motivation & Context
+The `vpn-bridge` stack co-locates `docker-wireguard-pia` with `tailscale` (exit node) inside a shared network namespace. Regressions can occur when WireGuard's default catch-all route intercepts return packets destined for Tailscale clients or when interface filter rules drop forwarded/input traffic.
+
+Hardcoding table numbers (such as table `52` or table `51820`) or rule priorities (e.g. `5200`, `5205`, `5209`) in test assertions creates brittle coupling to implementation details and upstream package conventions. A deeper architectural solution should dynamically verify end-to-end egress and return connectivity (e.g., via non-disruptive client simulation, dynamic interface route discovery, or network namespace probes) that test the actual behavior rather than implementation constants.
+
+#### Verification Criteria
+1. The test verifies client traffic forwarding through `vpn-bridge` without hardcoding routing table IDs or priority numbers.
+2. Does not mutate or destabilize the primary `homelab` subnet router (`tailscale`).
+3. Does not rely on static rule priority numbering.
+4. Integrates cleanly into `./manage.sh test interconnect`.
+
+---
+
 ---
 
 ## Completed Backlog Items
