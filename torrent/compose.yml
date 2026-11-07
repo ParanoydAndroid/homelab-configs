@@ -29,6 +29,9 @@ services:
       PASS: ${VPN_PASS:?See env.example for default.}
       LOC: ${PIA_REGION:?See env.example for default.}
       PORT_FORWARDING: 1
+      KEEPALIVE: 25
+      RECONNECT: 1
+      ACTIVE_HEALTHCHECKS: 1
       LOCAL_NETWORK: 192.168.0.0/16
       VPNDNS: 9.9.9.9,149.112.112.112
       PORT_PERSIST: 1
