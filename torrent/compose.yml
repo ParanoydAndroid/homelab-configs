@@ -35,7 +35,7 @@ services:
       LOCAL_NETWORK: 192.168.0.0/16
       VPNDNS: 9.9.9.9,149.112.112.112
       PORT_PERSIST: 1
-      PORT_SUCCESS_SCRIPT: /set-qbt-port.sh
+      PORT_SCRIPT: /set-qbt-port.sh
     volumes:
       - ${DOCKER_DATA_DIR:?See env.example for default.}/qbittorrent/data/pia:/pia
       - ../.configs/qbittorrent/set-qbt-port.sh:/set-qbt-port.sh:ro
