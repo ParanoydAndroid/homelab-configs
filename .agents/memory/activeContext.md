@@ -4,6 +4,7 @@
 Completed release `2026.11.6` integrating model-tiered subagents, interactive completion audit, CalVer-first release governance, and hook automation.
 
 ## Recent Changes
+- Fixed `wireguard-pia` silent session stall in `torrent/compose.yml` (`KEEPALIVE: 25`, `RECONNECT: 1`, `ACTIVE_HEALTHCHECKS: 1`), cleared 139 blocklisted items across Radarr/Sonarr, and triggered automated re-searches.
 - Fixed `vpn-bridge` exit node client return-path routing (priority 5205 for Tailscale route table 52, `tailscale+` INPUT/OUTPUT firewall rules, and TCP MSS clamping in `mesh/compose.yml`).
 - Added `[BACKLOG-004]` to `BACKLOG.md` tracking dynamic end-to-end exit node forwarding verification without hardcoded routing table constants.
 - Completed release `2026.11.6`.
