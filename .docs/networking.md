@@ -77,8 +77,15 @@ Ingress traffic is strictly segmented into two non-overlapping pillars. Public i
 2. **Remote Tailscale Clients**:
    * In Tailscale Admin Console -> **DNS -> Nameservers -> Add nameserver -> Custom**:
      * Nameserver IP: `192.168.0.2`
-     * Enable **Restrict to search domain** and enter **`kamaka.tech`**.
+     * Enable **Restrict to search domain** and enter **`kamaka.tech`** (or enable global Tailnet override).
    * When remote devices query `*.kamaka.tech`, Tailscale routes the query across the subnet router to Pi-hole, returning `192.168.0.4`.
+   * **Linux Client Subnet Route & DNS Configuration**:
+     * Unlike mobile and desktop OS clients that accept subnet routes automatically, Linux clients (such as Fedora/Ubuntu) default to `--accept-routes=false`.
+     * To reach Pi-hole (`192.168.0.2`) across the subnet router, Linux clients must explicitly enable route and DNS acceptance:
+       ```bash
+       sudo tailscale set --accept-routes=true --accept-dns=true
+       ```
+     * **Persistence**: `tailscale set` commits settings directly to `/var/lib/tailscale/tailscaled.state`, persisting across daemon restarts and system reboots. Settings only reset if `--reset` is passed or state is removed.
 
 ---
 

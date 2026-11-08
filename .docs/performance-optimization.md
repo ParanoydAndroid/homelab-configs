@@ -183,6 +183,35 @@ To allow mobile phones and remote laptops to seamlessly access homelab services:
 * When remote devices query `<service>.kamaka.tech`, Tailscale routes the DNS query through the Subnet Router (`192.168.0.5`) to Pi-hole (`192.168.0.2`), resolving to Caddy (`192.168.0.4`).
 * Remote and local devices access the exact same URL with zero certificate warnings.
 
+### Linux Client Configuration & Declarative Persistence
+* **Default Behavior**: Linux clients default to `--accept-routes=false`. If a custom nameserver on a LAN subnet (like `192.168.0.2`) is configured without `--accept-routes=true`, DNS queries fail and network traffic stalls.
+* **Ad-Hoc Activation**:
+  ```bash
+  sudo tailscale set --accept-routes=true --accept-dns=true
+  ```
+* **Persistence Mechanism**: `tailscale set` commits settings directly into `/var/lib/tailscale/tailscaled.state`. The preferences survive daemon restarts and reboots.
+* **Declarative Systemd Enforcement**: To guarantee idempotent convergence across updates, state wipes, or reconnections, deploy a systemd oneshot unit on Fedora/Linux clients:
+  ```ini
+  # /etc/systemd/system/tailscale-configure.service
+  [Unit]
+  Description=Enforce Tailscale Subnet Route and DNS Acceptance
+  After=tailscaled.service
+  Wants=tailscaled.service
+
+  [Service]
+  Type=oneshot
+  RemainAfterExit=yes
+  ExecStart=/usr/bin/tailscale set --accept-routes=true --accept-dns=true
+
+  [Install]
+  WantedBy=multi-user.target
+  ```
+  Enable and activate:
+  ```bash
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now tailscale-configure.service
+  ```
+
 ---
 
 ## 10. Privacy Exit Node on Untrusted Networks (`vpn-bridge`)

@@ -83,3 +83,13 @@ This skill provides a step-by-step diagnostic workflow to troubleshoot routing, 
    - Ensure `LOCAL_NETWORK` in `vpn-bridge/.env` does **NOT** contain `100.64.0.0/10`.
    - Verify MTU clamping rule exists:
      `iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --clamp-mss-to-pmtu`
+5. Linux Client Subnet Route Acceptance:
+   - Linux clients default to `--accept-routes=false`. If a client cannot resolve LAN DNS or access services via subnet router:
+     ```bash
+     tailscale get accept-routes
+     tailscale get accept-dns
+     ```
+   - Remediate and persist on client:
+     ```bash
+     sudo tailscale set --accept-routes=true --accept-dns=true
+     ```

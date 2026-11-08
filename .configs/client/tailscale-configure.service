@@ -1,0 +1,30 @@
+# ==============================================================================
+# Declarative Tailscale Client Configuration Service
+#
+# Target: Linux / Fedora Tailscale Clients
+# Location: /etc/systemd/system/tailscale-configure.service
+#
+# Purpose:
+#   Deterministically ensures that Tailscale clients accept advertised subnet
+#   routes and MagicDNS nameservers (Pi-hole at 192.168.0.2).
+#
+# Installation:
+#   sudo cp tailscale-configure.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now tailscale-configure.service
+# ==============================================================================
+
+[Unit]
+Description=Enforce Tailscale Subnet Route and DNS Acceptance
+After=tailscaled.service
+Wants=tailscaled.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/tailscale set --accept-routes=true --accept-dns=true
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
