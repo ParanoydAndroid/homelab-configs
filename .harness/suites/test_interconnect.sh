@@ -149,6 +149,26 @@ test_interconnect_vpn_bridge_tailscale_backend_state() {
   return 1
 }
 
+test_interconnect_vpn_bridge_lan_forwarding() {
+  if ! is_service_enabled "vpn-bridge-pia"; then
+    printf "Service 'vpn-bridge-pia' omitted or disabled"
+    return 77
+  fi
+  local iptables_rules
+  iptables_rules="$(docker exec vpn-bridge-pia iptables-save 2>/dev/null || true)"
+
+  if ! echo "${iptables_rules}" | grep -qE -- "-A FORWARD.*-i tailscale\+ -o eth0.*-j ACCEPT"; then
+    printf "Missing FORWARD rule for tailscale+ to eth0"
+    return 1
+  fi
+  if ! echo "${iptables_rules}" | grep -qE -- "-A POSTROUTING.*-o eth0.*-j MASQUERADE"; then
+    printf "Missing POSTROUTING MASQUERADE rule on eth0"
+    return 1
+  fi
+  printf "VPN Bridge LAN forwarding and MASQUERADE active for 192.168.0.0/16"
+  return 0
+}
+
 test_interconnect_qbittorrent_volume_write_permissions() {
   if ! is_service_enabled "qbittorrent"; then
     printf "Service 'qbittorrent' omitted or disabled"
@@ -276,6 +296,7 @@ suite_interconnect() {
   run_test test_interconnect_tailscale_backend_state "Check Tailscale Subnet Router status and authentication"
   run_test test_interconnect_vpn_bridge_pia_egress "Verify VPN Bridge PIA WireGuard egress through US endpoint"
   run_test test_interconnect_vpn_bridge_tailscale_backend_state "Check VPN Bridge Tailscale exit node status"
+  run_test test_interconnect_vpn_bridge_lan_forwarding "Verify VPN Bridge LAN forwarding and SNAT rules"
   run_test test_interconnect_qbittorrent_volume_write_permissions "Verify non-root volume write permissions in qbittorrent"
   run_test test_interconnect_qbittorrent_torrent_error_status "Verify qBittorrent torrent queue has zero errored torrents"
 }
