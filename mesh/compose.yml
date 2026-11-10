@@ -33,6 +33,8 @@ services:
     volumes:
       - ${DOCKER_DATA_DIR:?See env.example for default.}/tailscale/data:/var/lib/tailscale
       - /dev/net/tun:/dev/net/tun
+    tmpfs:
+      - /tmp
     networks:
       homelab:
       external_npm:

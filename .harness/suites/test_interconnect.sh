@@ -100,12 +100,18 @@ test_interconnect_tailscale_backend_state() {
   fi
   local ts_status
   ts_status="$(docker exec tailscale tailscale status --json 2>/dev/null || true)"
-  if [[ -n "${ts_status}" ]] && echo "${ts_status}" | grep -qE '"BackendState":[[:space:]]*"Running"'; then
-    printf "Tailscale subnet router authenticated and running (BackendState: Running)"
-    return 0
+  if [[ -z "${ts_status}" ]] || ! echo "${ts_status}" | grep -qE '"BackendState":[[:space:]]*"Running"'; then
+    printf "Tailscale subnet router not running or unauthenticated"
+    return 1
   fi
-  printf "Tailscale subnet router not running or unauthenticated"
-  return 1
+  local tmpfs_mount
+  tmpfs_mount="$(docker inspect tailscale --format '{{json .HostConfig.Tmpfs}}' 2>/dev/null || true)"
+  if [[ "${tmpfs_mount}" != *"/tmp"* ]]; then
+    printf "Tailscale subnet router missing tmpfs mount on /tmp"
+    return 1
+  fi
+  printf "Tailscale subnet router authenticated and running (BackendState: Running, /tmp on tmpfs)"
+  return 0
 }
 
 test_interconnect_vpn_bridge_pia_egress() {

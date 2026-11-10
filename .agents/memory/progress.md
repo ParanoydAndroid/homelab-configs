@@ -24,13 +24,14 @@
   - [x] Release `2026.11.6` completed and verified.
 
 ## Verification Status
-- Automated test suite: 80/80 passing (`./manage.sh test all`).
+- Automated test suite: 81/81 passing (`./manage.sh test all`).
 - Codebase & infrastructure audit: Clean, zero issues (`./manage.sh audit`).
 - Markdown link audit: 129/129 links valid across 43 files.
 - Active containers: 20/20 running and healthy.
 - Active release: `2026.11.6`.
 
 ## Recent Fixes
+- [x] Implemented `[BACKLOG-001]`: Added `tmpfs: [/tmp]` to primary `tailscale` subnet router in `mesh/compose.yml` to eliminate overlayfs socket contention, confirmed RAID 5 rebuild is complete, and extended test harness assertions.
 - [x] Corrected ANSI C-quoting escape sequences (`$'\033[...m'`) in `manage.sh` and `.harness/lib/common.sh` so help heredocs render colors across terminals (including mobile Termux/SSH).
 - [x] Added root privilege check to `manage.sh snapshots` to properly inform non-root users when repository keys require elevated permissions.
 

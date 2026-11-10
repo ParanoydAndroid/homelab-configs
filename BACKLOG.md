@@ -6,28 +6,6 @@ This backlog tracks pending architectural improvements, infrastructure tasks, an
 
 ## Active Backlog Items
 
-### [BACKLOG-001] Tailscale tmpfs Socket Optimization
-* **Priority**: Medium
-* **Category**: Infrastructure / Reliability
-* **Component**: `tailscale/compose.yml`
-* **Trigger**: Execute after the host RAID 5 rebuild / reshape finishes.
-
-#### Description
-Add a `tmpfs: [/tmp]` mount to the Tailscale subnet router service definition in `tailscale/compose.yml`.
-
-#### Motivation & Context
-Under heavy disk I/O (such as host storage array rebuilds or parity reshapes), filesystem write operations within the container's overlayfs layer experience severe latency. Because Tailscale's `containerboot` entrypoint polls for `/tmp/tailscaled.sock` during daemon initialization, disk latency can cause initialization to exceed startup timeouts (`timed out waiting for tailscaled socket`). Additionally, persisting container sockets on disk can cause benign `[warning] failed to symlink socket: file exists` messages across restarts.
-
-Mounting a `tmpfs` on `/tmp` keeps the UNIX domain socket entirely in host memory (RAM), eliminating disk contention and guaranteeing no stale socket files survive container recreation.
-
-#### Verification Criteria
-1. `tailscale/compose.yml` defines `tmpfs: [/tmp]`.
-2. Tailscale container starts cleanly without socket startup delays.
-3. `docker exec tailscale tailscale status --json` reports `BackendState: "Running"`.
-4. `./manage.sh test interconnect` passes with `test_interconnect_tailscale_backend_state` active.
-
----
-
 ### [BACKLOG-002] Volume-Tiering Skill: Single-Volume to Dual-Tier Storage Migration Runbook
 * **Priority**: Low
 * **Category**: Agent Skills / Storage Architecture
@@ -104,6 +82,19 @@ Deploy a decoupled Tailscale sidecar ingress stack (`media-share-tailscale` + `m
 ---
 
 ## Completed Backlog Items
+
+### [BACKLOG-001] Tailscale tmpfs Socket Optimization (`mesh/compose.yml`)
+* **Completed**: 2026-11-10
+* **Category**: Infrastructure / Reliability
+* **Component**: `mesh/compose.yml`
+
+#### Summary of Implementation
+- Verified host RAID 5 rebuild/reshape is 100% complete (`md1: [3/3] [UUU]`).
+- Added `tmpfs: [/tmp]` to the primary `tailscale` subnet router service in `mesh/compose.yml` (matching `vpn-bridge-tailscale`), eliminating overlayfs socket I/O contention and disk latency during daemon initialization.
+- Recreated the `tailscale` container with in-memory `/tmp` filesystem verified via `docker inspect` (`HostConfig.Tmpfs`) and `df -h /tmp`.
+- Extended `test_interconnect_tailscale_backend_state` in `.harness/suites/test_interconnect.sh` to permanently assert both `BackendState: Running` and presence of `/tmp` on tmpfs (81/81 tests passing).
+
+---
 
 ### [BACKLOG-003] E-Book & Web Serial Automation Stack (`books/compose.yml`)
 * **Completed**: 2026-11-03
