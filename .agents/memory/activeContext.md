@@ -4,6 +4,7 @@
 Completed release `2026.11.6` integrating model-tiered subagents, interactive completion audit, CalVer-first release governance, and hook automation.
 
 ## Recent Changes
+- Added `[BACKLOG-005]` to `BACKLOG.md` detailing the dedicated Tailscale + Caddy sidecar ingress architecture for isolated, TOS-compliant external media streaming via `shared-media.kamakakai.com`.
 - Resolved Android Tailscale client DNS reachability warning when using `vpn-bridge` exit node: enabled forwarding and MASQUERADE for `tailscale+` to `eth0` across `LOCAL_NETWORK` (`192.168.0.0/16`) in `vpn-bridge-pia` (`mesh/compose.yml`), allowing exit node clients to resolve queries against internal LAN DNS (`192.168.0.2`). Added `test_interconnect_vpn_bridge_lan_forwarding` regression test (81/81 passing).
 - Purged 30 lingering/completed e-book torrents and duplicate files from qBittorrent that predated Bindery's `remove_on_import` setting.
 - Fixed `wireguard-pia` silent session stall in `torrent/compose.yml` (`KEEPALIVE: 25`, `RECONNECT: 1`, `ACTIVE_HEALTHCHECKS: 1`), corrected `PORT_SCRIPT` typo, cleared 139 blocklisted items across Radarr/Sonarr, and triggered automated re-searches.

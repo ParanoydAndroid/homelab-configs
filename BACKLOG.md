@@ -70,6 +70,37 @@ Hardcoding table numbers (such as table `52` or table `51820`) or rule prioritie
 
 ---
 
+### [BACKLOG-005] Dedicated Tailscale + Caddy Ingress for Isolated External Media Streaming
+* **Priority**: Medium
+* **Category**: Mesh Networking / Ingress & Security
+* **Component**: `media/compose.yml` (or dedicated stack) & Cloudflare DNS
+* **Trigger**: Implementation when returning home.
+
+#### Description
+Deploy a decoupled Tailscale sidecar ingress stack (`media-share-tailscale` + `media-share-proxy`) to securely share Jellyfin media streaming with an external Tailscale user via a custom domain (`shared-media.kamakakai.com`) without Cloudflare TOS violations, exposing admin endpoints, or breaking TLS/HTTPS.
+
+#### Motivation & Context
+- Streaming media through Cloudflare Tunnels (`media.kamakakai.com`) violates Cloudflare Terms of Service (Section 2.8) for sustained or heavy bandwidth video delivery.
+- Tailscale's standard node sharing suppresses advertised subnet routes (`192.168.0.0/24`) to external shared users, and subnet router SNAT masks client IPs, making Caddy host-level IP filtering brittle and ineffective.
+- Exposing unencrypted HTTP (`:8096`) or self-signed certificates breaks mobile and smart TV Jellyfin apps that mandate valid TLS.
+- **Architectural Design**:
+  1. Dedicated Tailscale container (`media-share-tailscale`) joins the Tailnet as node `media-share` on the `homelab` bridge network.
+  2. Caddy sidecar (`media-share-proxy`) sharing the network namespace (`network_mode: "service:media-share-tailscale"`) binds directly to port 443 inside that network stack.
+  3. Caddy automatically provisions and renews a trusted Let's Encrypt TLS certificate for `shared-media.kamakakai.com` via Cloudflare DNS-01 API challenges.
+  4. Public Cloudflare DNS record: `shared-media.kamakakai.com` `A` record points directly to the node's Tailscale `100.x.y.z` IP in **DNS-only (Grey Cloud)** mode, so zero video traffic touches Cloudflare.
+  5. Caddy proxy rules forward exclusively to `jellyfin:8096` with zero virtual hosts or access to Radarr, Sonarr, Dockge, or NAS portals.
+  6. Tailscale node sharing shares strictly the `media-share` node with the external user.
+
+#### Verification Criteria
+1. `media-share-tailscale` and `media-share-proxy` declared with persistent state volumes under `${DOCKER_DATA_DIR}/media-share/`.
+2. Cloudflare DNS-only `A` record resolves `shared-media.kamakakai.com` to node's `100.x.y.z` Tailscale IP.
+3. Caddy sidecar completes automated DNS-01 challenge and serves valid HTTPS certificate.
+4. Node sharing in Tailscale Admin Console shares only `media-share` with external account.
+5. External client accesses `https://shared-media.kamakakai.com` with valid TLS and streams media via direct WireGuard peer-to-peer.
+6. Administrative endpoints (`radarr.kamaka.tech`, `dockge.kamaka.tech`, etc.) are completely unreachable through this ingress point.
+
+---
+
 ---
 
 ## Completed Backlog Items
