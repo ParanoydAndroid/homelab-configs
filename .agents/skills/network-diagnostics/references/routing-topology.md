@@ -47,6 +47,7 @@ Under Linux macvlan networking, the host OS kernel explicitly prevents direct co
    ```bash
    curl -skL -H "Host: jellyfin.kamaka.tech" "https://${NPM_IPV4_ADDRESS}"
    ```
+3. **Tailscale Subnet Router Host Access (`192.168.0.3`)**: Because the `tailscale` subnet router has an interface on `external_npm` (`192.168.0.5`), the default `192.168.0.0/24` subnet route attempts to send packets to `192.168.0.3` out the macvlan child, triggering kernel drop. To bypass this, `tailscale`'s entrypoint explicitly adds a `/32` host route (`ip route replace 192.168.0.3/32 via 192.168.255.1`), routing host traffic across the Docker bridge gateway where the host OS accepts it cleanly.
 
 ---
 

@@ -110,7 +110,11 @@ test_interconnect_tailscale_backend_state() {
     printf "Tailscale subnet router missing tmpfs mount on /tmp"
     return 1
   fi
-  printf "Tailscale subnet router authenticated and running (BackendState: Running, /tmp on tmpfs)"
+  if ! docker exec tailscale nc -zvw2 192.168.0.3 22 >/dev/null 2>&1; then
+    printf "Tailscale subnet router cannot reach host SSH on 192.168.0.3:22"
+    return 1
+  fi
+  printf "Tailscale subnet router authenticated and running (BackendState: Running, /tmp on tmpfs, host SSH reachable)"
   return 0
 }
 

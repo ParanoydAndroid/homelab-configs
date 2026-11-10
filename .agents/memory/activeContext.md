@@ -4,6 +4,7 @@
 Completed release `2026.11.6` integrating model-tiered subagents, interactive completion audit, CalVer-first release governance, and hook automation.
 
 ## Recent Changes
+- Fixed remote SSH access to UGREEN NAS host (`192.168.0.3`) across Tailscale: resolved macvlan parent-child isolation by injecting a startup host route (`ip route replace 192.168.0.3/32 via 192.168.255.1`) via entrypoint in `mesh/compose.yml`. Extended `test_interconnect_tailscale_backend_state` to permanently verify host SSH reachability over the bridge (81/81 passing).
 - Completed `[BACKLOG-001]`: Added `tmpfs: [/tmp]` to the primary `tailscale` subnet router service in `mesh/compose.yml` after verifying host RAID 5 rebuild is complete. Extended `test_interconnect_tailscale_backend_state` to permanently assert tmpfs presence (81/81 tests passing).
 - Added `[BACKLOG-005]` to `BACKLOG.md` detailing the dedicated Tailscale + Caddy sidecar ingress architecture for isolated, TOS-compliant external media streaming via `shared-media.kamakakai.com`.
 - Resolved Android Tailscale client DNS reachability warning when using `vpn-bridge` exit node: enabled forwarding and MASQUERADE for `tailscale+` to `eth0` across `LOCAL_NETWORK` (`192.168.0.0/16`) in `vpn-bridge-pia` (`mesh/compose.yml`), allowing exit node clients to resolve queries against internal LAN DNS (`192.168.0.2`). Added `test_interconnect_vpn_bridge_lan_forwarding` regression test (81/81 passing).
