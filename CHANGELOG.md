@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026.12.19] - Moonfin Retro Game Emulation, Tailscale Mesh Routing & VPN Resilience (2026-12-19)
+
+### Added
+* Enabled retro console game emulation in Jellyfin via the Moonbase plugin (`/Moonfin/Web/`, `/Moonfin/Games/`, `/Moonfin/EmulatorJS/`) backed by a dedicated read-only `/data/media/games` (`${MEDIA_DIR}/games/<SYSTEM>`) library, self-hosted offline EmulatorJS `v4.2.3` cores, and NVMe-backed per-user save-state persistence.
+* Added automated reverse-proxy routing and container interconnect smoke assertions verifying Moonfin EmulatorJS core delivery and `Games` library binding.
+* Documented Linux Tailscale client subnet route acceptance and persistence procedures in networking documentation.
+
+### Changed
+* Mounted `/tmp` on `tmpfs` for the primary `tailscale` subnet router service in `mesh/compose.yml` to eliminate overlay filesystem socket contention.
+
+### Fixed
+* Resolved remote Tailscale SSH reachability to the UGREEN NAS host (`192.168.0.3`) across macvlan parent-child isolation by injecting a startup bridge gateway host route (`192.168.0.3/32 via 192.168.255.1`) in `mesh/compose.yml`.
+* Fixed `vpn-bridge` Tailscale exit node client return-path routing, `tailscale+` firewall rules, TCP MSS clamping, and LAN DNS forwarding/SNAT (`192.168.0.0/16`) so exit node clients resolve queries against internal Pi-hole DNS (`192.168.0.2`).
+* Prevented silent WireGuard tunnel stalls in `torrent/compose.yml` (`wireguard-pia`) by enabling persistent keepalives (`KEEPALIVE: 25`), automatic reconnects (`RECONNECT: 1`), active health checks, and correcting `PORT_SCRIPT` for qBittorrent forwarded-port synchronization.
+
+---
+
 ## [2026.11.6] - Tiered Subagents, Completion Audit & Harness Governance (2026-11-06)
 
 ### Added

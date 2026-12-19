@@ -132,6 +132,26 @@ test_vhost_media_internal() {
   _curl_vhost "media.kamaka.tech" "/web/index.html" "^200$" "jellyfin"
 }
 
+# ------------------------------------------------------------------------------
+# Function: test_vhost_moonfin_emulatorjs_internal
+# Description:
+#   Verifies that Caddy routes HTTPS requests to Jellyfin's Moonbase plugin and
+#   serves the self-hosted offline EmulatorJS loader script.
+# Arguments:
+#   None.
+# Environment/Globals:
+#   Reads active container and ingress bridge state via _curl_vhost.
+# Side Effects:
+#   Executes a read-only HTTPS GET probe across the 'homelab' bridge.
+# Return / Exit Codes:
+#   0  - Endpoint returned HTTP 200.
+#   1  - Endpoint unreachable or returned unexpected HTTP status.
+#   77 - Skipped because reverse proxy or jellyfin is disabled.
+# ------------------------------------------------------------------------------
+test_vhost_moonfin_emulatorjs_internal() {
+  _curl_vhost "jellyfin.kamaka.tech" "/Moonfin/EmulatorJS/data/loader.js" "^200$" "jellyfin"
+}
+
 test_vhost_mealie_external() {
   _curl_vhost "recipes.kamakakai.com" "/" "^200$" "mealie"
 }
@@ -159,6 +179,7 @@ suite_routing() {
   run_test test_vhost_dockge_internal "Route https://dockge.kamaka.tech/"
   run_test test_vhost_jellyfin_internal "Route https://jellyfin.kamaka.tech/web/index.html"
   run_test test_vhost_media_internal "Route https://media.kamaka.tech/web/index.html (Jellyfin Alias)"
+  run_test test_vhost_moonfin_emulatorjs_internal "Route https://jellyfin.kamaka.tech/Moonfin/EmulatorJS/data/loader.js (Moonfin Cores)"
   run_test test_vhost_radarr_internal "Route https://radarr.kamaka.tech/ping"
   run_test test_vhost_sonarr_internal "Route https://sonarr.kamaka.tech/ping"
   run_test test_vhost_prowlarr_internal "Route https://prowlarr.kamaka.tech/ping"
