@@ -167,9 +167,9 @@ Host network ports on `192.168.0.3` (`nas.home`) are exposed **only** where stri
 | **Persistent Data Path** | `${DOCKER_DATA_DIR}/jellyfin/data/config` |
 | **Associated Secrets** | `JELLYFIN_API_KEY` |
 
-* **Role & Capabilities**: Central media server for movies, television shows, and music. Features hardware-accelerated transcoding (`/dev/dri`), multi-user management, and client synchronization.
+* **Role & Capabilities**: Central media server for movies, television shows, and music. Features hardware-accelerated transcoding (`/dev/dri`), multi-user management, and client synchronization. Hosts the Moonbase plugin (`Moonfin` web app at `/Moonfin/Web/` and retro console emulation via self-hosted EmulatorJS cores at `/Moonfin/EmulatorJS/`).
 * **Network & Access**: Reverse-proxied over the `homelab` bridge at `https://jellyfin.kamaka.tech` (internal) and `https://jellyfin.kamakakai.com` (external). Binds host port `8022:7359/udp` for local client autodiscovery.
-* **Storage & Volume Mappings**: Mounts `${DOCKER_DATA_DIR}/jellyfin/data/config:/config` for server configuration and metadata, and `${MEDIA_DIR}:/data/media:ro` read-only for bulk media libraries. Exposes Intel iGPU render node `/dev/dri/renderD128` for Quick Sync transcoding.
+* **Storage & Volume Mappings**: Mounts `${DOCKER_DATA_DIR}/jellyfin/data/config:/config` for server configuration and metadata, and `${MEDIA_DIR}:/data/media:ro` read-only for bulk media libraries (including console ROM directories under `/data/media/games/<SYSTEM>`, such as `SNES`). Self-hosted EmulatorJS cores and per-user game save states persist on NVMe under `${DOCKER_DATA_DIR}/jellyfin/data/config/plugins/configurations/Moonfin/`. Exposes Intel iGPU render node `/dev/dri/renderD128` for Quick Sync transcoding.
 * **Dependencies & Interconnections**: Passes streaming metrics to Homepage via `JELLYFIN_API_KEY`. Connects to Seerr for media requests.
 
 ---

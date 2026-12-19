@@ -291,10 +291,73 @@ test_interconnect_cleanuparr_socket() {
   return 1
 }
 
+# ------------------------------------------------------------------------------
+# Function: test_interconnect_jellyfin_moonfin_games
+# Description:
+#   Verifies Jellyfin's read-only SNES ROM directory mount and confirms that the
+#   Moonbase plugin reports self-hosted EmulatorJS cores installed alongside the
+#   bound 'Games' library.
+# Arguments:
+#   None.
+# Environment/Globals:
+#   Reads REPO_DIR (via media/.env for JELLYFIN_API_KEY) and checks service state
+#   via is_service_enabled.
+# Side Effects:
+#   Executes read-only directory and localhost HTTP API probes inside jellyfin.
+# Return / Exit Codes:
+#   0  - SNES directory mounted, local cores installed, and Games library bound.
+#   1  - Missing mount, missing API key, cores not installed, or Games library absent.
+#   77 - Skipped because jellyfin is omitted or disabled.
+# ------------------------------------------------------------------------------
+test_interconnect_jellyfin_moonfin_games() {
+  if ! is_service_enabled "jellyfin"; then
+    printf "Service 'jellyfin' omitted or disabled"
+    return 77
+  fi
+
+  # Verify the SNES ROM directory is visible through Jellyfin's read-only media mount
+  if ! docker exec jellyfin test -d /data/media/games/SNES >/dev/null 2>&1; then
+    printf "Directory /data/media/games/SNES not accessible inside jellyfin"
+    return 1
+  fi
+
+  # Extract JELLYFIN_API_KEY from media/.env without echoing it to logs
+  local jf_key
+  jf_key="$(grep -E '^JELLYFIN_API_KEY=' "${REPO_DIR}/media/.env" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'" || true)"
+  if [[ -z "${jf_key}" ]]; then
+    printf "JELLYFIN_API_KEY not found in media/.env"
+    return 1
+  fi
+
+  # Check local EmulatorJS core status via Jellyfin's loopback API (MediaBrowser token header)
+  local cores_status
+  cores_status="$(docker exec jellyfin curl -fsS --max-time 15 \
+    -H "Authorization: MediaBrowser Token=\"${jf_key}\"" \
+    "http://127.0.0.1:8096/Moonfin/Games/Cores/Status" 2>/dev/null || true)"
+  if ! echo "${cores_status}" | grep -qE '"installed"[[:space:]]*:[[:space:]]*true'; then
+    printf "Moonfin local EmulatorJS cores not reported as installed (%s)" "${cores_status:-no response}"
+    return 1
+  fi
+
+  # Confirm Moonbase exposes the bound Games library
+  local libs_json
+  libs_json="$(docker exec jellyfin curl -fsS --max-time 15 \
+    -H "Authorization: MediaBrowser Token=\"${jf_key}\"" \
+    "http://127.0.0.1:8096/Moonfin/Games/Libraries" 2>/dev/null || true)"
+  if ! echo "${libs_json}" | grep -q '"Games"'; then
+    printf "Moonfin Games library not returned by /Moonfin/Games/Libraries"
+    return 1
+  fi
+
+  printf "Moonfin retro games active (Games library bound, local EmulatorJS cores installed)"
+  return 0
+}
+
 suite_interconnect() {
   init_suite "4. Inter-Container DNS, Sockets & Service Interconnections"
 
   run_test test_interconnect_jellyfin_to_seerr "Check Jellyfin -> Seerr (http://seerr:5055/api/v1/status)"
+  run_test test_interconnect_jellyfin_moonfin_games "Check Jellyfin Moonfin retro games library & local EmulatorJS cores"
   run_test test_interconnect_radarr_to_qbittorrent "Check Radarr -> qBittorrent (http://qbittorrent:8081)"
   run_test test_interconnect_radarr_to_prowlarr "Check Radarr -> Prowlarr (http://prowlarr:9696/ping)"
   run_test test_interconnect_sonarr_to_qbittorrent "Check Sonarr -> qBittorrent (http://qbittorrent:8081)"

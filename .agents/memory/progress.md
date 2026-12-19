@@ -31,6 +31,7 @@
 - Active release: `2026.11.6`.
 
 ## Recent Fixes
+- [x] Realigned *The West Wing* Season 3 & `S00E01` (*Isaac and Ishmael*) media files: upgraded `S00E01` in `Specials/` to the 1080p BluRay x265 copy, shifted `S03E02..S03E22` to `S03E01..S03E21`, and renamed all 22 files via Sonarr's `RescanSeries` and `RenameFiles` APIs.
 - [x] Implemented `[BACKLOG-001]`: Added `tmpfs: [/tmp]` to primary `tailscale` subnet router in `mesh/compose.yml` to eliminate overlayfs socket contention, confirmed RAID 5 rebuild is complete, and extended test harness assertions.
 - [x] Corrected ANSI C-quoting escape sequences (`$'\033[...m'`) in `manage.sh` and `.harness/lib/common.sh` so help heredocs render colors across terminals (including mobile Termux/SSH).
 - [x] Added root privilege check to `manage.sh snapshots` to properly inform non-root users when repository keys require elevated permissions.
