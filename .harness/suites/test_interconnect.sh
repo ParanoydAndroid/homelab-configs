@@ -294,9 +294,11 @@ test_interconnect_cleanuparr_socket() {
 # ------------------------------------------------------------------------------
 # Function: test_interconnect_jellyfin_moonfin_games
 # Description:
-#   Verifies Jellyfin's read-only SNES ROM directory mount and confirms that the
-#   Moonbase plugin reports self-hosted EmulatorJS cores installed alongside the
-#   bound 'Games' library.
+#   Verifies Jellyfin's read-only /data/media/games/SNES directory mount,
+#   confirms local EmulatorJS cores via /Moonfin/Games/Cores/Status, verifies
+#   the Games library binding in /Library/VirtualFolders, and checks Moonbase
+#   plugin configuration (8c5d0e91-4f2a-4b6d-9e3f-1a7c8d9e0f2b) for
+#   GamesEnabled=true and non-empty GameLibraryIds.
 # Arguments:
 #   None.
 # Environment/Globals:
@@ -339,13 +341,23 @@ test_interconnect_jellyfin_moonfin_games() {
     return 1
   fi
 
-  # Confirm Moonbase exposes the bound Games library
-  local libs_json
-  libs_json="$(docker exec jellyfin curl -fsS --max-time 15 \
+  # Confirm Jellyfin's VirtualFolders binds the Games library to /data/media/games
+  local vfolders_json
+  vfolders_json="$(docker exec jellyfin curl -fsS --max-time 15 \
     -H "Authorization: MediaBrowser Token=\"${jf_key}\"" \
-    "http://127.0.0.1:8096/Moonfin/Games/Libraries" 2>/dev/null || true)"
-  if ! echo "${libs_json}" | grep -q '"Games"'; then
-    printf "Moonfin Games library not returned by /Moonfin/Games/Libraries"
+    "http://127.0.0.1:8096/Library/VirtualFolders" 2>/dev/null || true)"
+  if ! echo "${vfolders_json}" | grep -q '"Name":"Games"' || ! echo "${vfolders_json}" | grep -q '"/data/media/games"'; then
+    printf "Jellyfin Games VirtualFolder (/data/media/games) not configured"
+    return 1
+  fi
+
+  # Confirm Moonbase plugin configuration has GamesEnabled=true and non-empty GameLibraryIds
+  local mb_cfg
+  mb_cfg="$(docker exec jellyfin curl -fsS --max-time 15 \
+    -H "Authorization: MediaBrowser Token=\"${jf_key}\"" \
+    "http://127.0.0.1:8096/Plugins/8c5d0e91-4f2a-4b6d-9e3f-1a7c8d9e0f2b/Configuration" 2>/dev/null || true)"
+  if ! echo "${mb_cfg}" | grep -qE '"GamesEnabled"[[:space:]]*:[[:space:]]*true' || echo "${mb_cfg}" | grep -qE '"GameLibraryIds"[[:space:]]*:[[:space:]]*\[\]'; then
+    printf "Moonbase GamesEnabled or GameLibraryIds not active in plugin configuration"
     return 1
   fi
 

@@ -1,9 +1,10 @@
 # Active Context
 
 ## Current Focus
-Active work on `feature/moonfin-retro-games`: provisioning `/volume1/media/games/SNES`, binding a Mixed Content `Games` library in Jellyfin and Moonbase, installing self-hosted EmulatorJS `v4.2.3` cores, updating service catalog documentation, and adding smoke/interconnect test assertions.
+Completed release `2026.12.19` integrating Moonfin retro game emulation (Moonbase `3.2.0.0`, `/data/media/games/SNES`, and self-hosted EmulatorJS `v4.2.3` cores), Tailscale mesh host/DNS routing fixes, and WireGuard PIA watchdog resilience.
 
 ## Recent Changes
+- Completed `2026.12.19`: Enabled Moonfin retro game emulation in Jellyfin (`/data/media/games/SNES`, Mixed Content `Games` library, self-hosted EmulatorJS `v4.2.3` cores, upgraded Moonbase `3.1.0.0` -> `3.2.0.0` restoring upstream SNES box art), documented catalog storage contracts, and added routing/interconnect smoke tests (83/83 passing).
 - Realigned *The West Wing* Season 3 & `S00E01` (*Isaac and Ishmael*) media files: upgraded `Specials/S00E01` with the 1080p BluRay x265 release from `Season 3/`, removed the older HDTV `.mp4`, shifted `S03E02..S03E22` downward to `S03E01..S03E21`, and executed Sonarr's native `RescanSeries` + `RenameFiles` API pipeline (verified in both Sonarr and Jellyfin databases).
 - Fixed remote SSH access to UGREEN NAS host (`192.168.0.3`) across Tailscale: resolved macvlan parent-child isolation by injecting a startup host route (`ip route replace 192.168.0.3/32 via 192.168.255.1`) via entrypoint in `mesh/compose.yml`. Extended `test_interconnect_tailscale_backend_state` to permanently verify host SSH reachability over the bridge (81/81 passing).
 - Completed `[BACKLOG-001]`: Added `tmpfs: [/tmp]` to the primary `tailscale` subnet router service in `mesh/compose.yml` after verifying host RAID 5 rebuild is complete. Extended `test_interconnect_tailscale_backend_state` to permanently assert tmpfs presence (81/81 tests passing).

@@ -22,13 +22,15 @@
   - [x] Legacy `homelab.sh` fully decommissioned.
   - [x] Codified CalVer-first release governance (CalVer tags applied strictly where SemVer minor was used before; routine patches remain untagged commits on main; SemVer major reserved for breaking changes).
   - [x] Release `2026.11.6` completed and verified.
+- [x] Enabled Moonfin retro game emulation in Jellyfin (`/data/media/games/SNES`, Moonbase `3.2.0.0`, self-hosted offline EmulatorJS `v4.2.3` cores, and NVMe save-state persistence) with automated routing and interconnect test assertions.
+- [x] Release `2026.12.19` completed and verified.
 
 ## Verification Status
-- Automated test suite: 81/81 passing (`./manage.sh test all`).
+- Automated test suite: 83/83 passing (`./manage.sh test all`).
 - Codebase & infrastructure audit: Clean, zero issues (`./manage.sh audit`).
 - Markdown link audit: 129/129 links valid across 43 files.
 - Active containers: 20/20 running and healthy.
-- Active release: `2026.11.6`.
+- Active release: `2026.12.19`.
 
 ## Recent Fixes
 - [x] Realigned *The West Wing* Season 3 & `S00E01` (*Isaac and Ishmael*) media files: upgraded `S00E01` in `Specials/` to the 1080p BluRay x265 copy, shifted `S03E02..S03E22` to `S03E01..S03E21`, and renamed all 22 files via Sonarr's `RescanSeries` and `RenameFiles` APIs.
