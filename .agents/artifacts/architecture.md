@@ -96,6 +96,7 @@ The project encompasses:
 - `/volume2/docker/dockge/data` -> `/app/data` (`dockge`)
 - `/volume2/docker/homepage/data` -> `/app/config` (`homepage`)
 - `/volume2/docker/jellyfin/data/config` -> `/config` (`jellyfin`)
+- `/volume2/docker/jellyfin/data/transcode` -> `/transcode` (`jellyfin`, Btrfs No-CoW, excluded from Restic backups)
 - `/volume2/docker/nginx/data` -> `/data` (`nginx`)
 - `/volume2/docker/nginx/data/letsencrypt` -> `/etc/letsencrypt` (`nginx`)
 - `/volume2/docker/postgres/data` -> `/var/lib/postgresql/data` (`postgresql`)

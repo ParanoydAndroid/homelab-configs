@@ -59,8 +59,7 @@ This reference provides platform-specific detection commands, quirks, and config
 1. **GPU Acceleration**:
    - Intel QuickSync: Mount `/dev/dri/renderD128:/dev/dri/renderD128` with host render GID.
    - NVIDIA: Replace `devices` with `deploy.resources.reservations.devices` and driver `nvidia`.
-   - CPU Fallback: If no hardware encoder exists, remove `/dev/dri` device mounts and `group_add` from `jellyfin/compose.yml`.
-2. **RAM Sizing for `tmpfs`**:
-   - Host >= 16GB RAM: Set Jellyfin transcode `tmpfs: [/transcode:size=4G,mode=1777]`.
-   - Host 8GB RAM: Set `tmpfs: [/transcode:size=2G,mode=1777]`.
-   - Host < 8GB RAM: Omit `tmpfs` and transcode to SSD cache directory on disk (`${DOCKER_DATA_DIR}/jellyfin/data/transcodes`).
+   - CPU Fallback: If no hardware encoder exists, remove `/dev/dri` device mounts and `group_add` from `media/compose.yml`.
+2. **RAM Sizing & Transcode Scratch**:
+   - Host >= 16GB RAM: Optionally set Jellyfin transcode `tmpfs: [/transcode:size=4G,mode=1777]` (with throttling and segment deletion enabled), or use NVMe No-CoW scratch.
+   - Host <= 8GB RAM (or hosts streaming high-bitrate 4K remuxes): Omit `tmpfs` and transcode to an NVMe/SSD Btrfs No-CoW directory on disk (`${DOCKER_DATA_DIR}/jellyfin/data/transcode:/transcode`) with declarative `homelab.storage.btrfs=/transcode` and `homelab.backup.exclude=/transcode` labels.

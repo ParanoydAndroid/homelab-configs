@@ -79,10 +79,9 @@ free -m
   Set `DOCKER_DATA_DIR=/volume1/docker` and `MEDIA_DIR=/volume1/media` in root `.env`. Enforce Btrfs No-CoW (`+C`) on database and incomplete download directories.
 - **Dual-Tier Topology (`/volume2` SSD + `/volume1` HDD)**:
   Set `DOCKER_DATA_DIR=/volume2/docker` (high-IOPS random transactions) and `MEDIA_DIR=/volume1/media` (bulk sequential media).
-- **RAM Sizing**:
-  - >= 16GB RAM: Configure 4GB transcode `tmpfs` in `jellyfin/compose.yml`.
-  - 8GB RAM: Configure 2GB transcode `tmpfs`.
-  - < 8GB RAM: Omit `tmpfs` and use physical disk transcode cache.
+- **RAM Sizing & Transcode Scratch**:
+  - >= 16GB RAM: Optionally configure a 4GB transcode `tmpfs` in `media/compose.yml` (with throttling and segment deletion enabled), or use NVMe No-CoW scratch.
+  - <= 8GB RAM (or hosts streaming high-bitrate 4K remuxes): Omit `tmpfs` and bind-mount an NVMe/SSD Btrfs No-CoW scratch directory (`${DOCKER_DATA_DIR}/jellyfin/data/transcode:/transcode`) with declarative `homelab.storage.btrfs=/transcode` and `homelab.backup.exclude=/transcode` labels.
 
 #### 2. Platform & Host Appliance OS Adaptation
 Detect host environment:
