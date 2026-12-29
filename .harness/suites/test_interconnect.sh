@@ -455,6 +455,7 @@ expected = {
     "EnableSegmentDeletion": True,
     "HardwareAccelerationType": "qsv",
     "EnableTonemapping": True,
+    "EnableVppTonemapping": True,
     "AllowHevcEncoding": True,
     "EnableIntelLowPowerH264HwEncoder": True,
     "EnableIntelLowPowerHevcHwEncoder": True,
