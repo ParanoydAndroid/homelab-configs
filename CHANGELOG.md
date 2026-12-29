@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [2026.12.29] - Jellyfin 4K Transcode Optimization (2026-12-29)
+
+### Changed
+* Moved Jellyfin `/transcode` storage from a 4 GiB RAM `tmpfs` to the NVMe tier (No-CoW, excluded from backups).
+* Enabled Jellyfin transcode throttling, segment deletion, hardware HDR tone mapping, Intel low-power H.264/HEVC encoding, and VP9/AV1 hardware decoding.
+
+### Fixed
+* Eliminated `/transcode` exhaustion, zero-byte HLS segment stalls, and host swap pressure during high-bitrate 4K remuxes.
+
+---
+
 ## [2026.12.19] - Moonfin Retro Game Emulation, Tailscale Mesh Routing & VPN Resilience (2026-12-19)
 
 ### Added
