@@ -11,7 +11,7 @@ This document provides a comprehensive runbook of recommended interactive config
 
 | Category | Target Operational Goals | Key Systems & Services Involved |
 | :--- | :--- | :--- |
-| **1. Performance & Anti-Thrashing** | Eliminate mechanical disk thrashing, absorb random I/O spikes, minimize Btrfs filesystem fragmentation, and remove edge buffering latency. | Linux Kernel VM, Docker Daemon, Btrfs, Jellyfin (`tmpfs`), Cloudflare CDN. |
+| **1. Performance & Anti-Thrashing** | Eliminate mechanical disk thrashing, absorb random I/O spikes, minimize Btrfs filesystem fragmentation, and remove edge buffering latency. | Linux Kernel VM, Docker Daemon, Btrfs, Jellyfin (NVMe No-CoW), Cloudflare CDN. |
 | **2. Ergonomics & Usability** | Remove browser security warnings, enable zero-friction remote LAN DNS resolution, configure privacy exit nodes, and enable instant media hardlinking. | Local Root CA, Tailscale Split-DNS, Homepage Dashboard, Radarr/Sonarr. |
 | **3. Maintainability & Reliability** | Enforce bounded disk logging, verify hot database backups, validate disaster recovery restoration, and ensure host OS workaround stability. | Systemd Timers, Restic Backup Engine, SQLite, `manage.sh`. |
 
@@ -104,22 +104,25 @@ sudo sysctl --system
 
 ---
 
-## 5. In-Memory Transcoding Caches (`tmpfs`)
+## 5. NVMe No-CoW Transcoding Scratch Storage
 
-Media servers like Jellyfin transcode incompatible video streams on the fly, generating temporary HLS video segments every 2 to 6 seconds. Writing transcode segments to physical disks creates continuous disk activity and premature drive wear.
+Media servers like Jellyfin generate temporary HLS video segments (`.ts`) during both full video transcoding and audio-only Direct Stream remuxing. On hosts with limited RAM (e.g., 8 GiB), small `tmpfs` RAM disks (such as 4 GiB) fill up quickly during high-bitrate 4K UHD remuxes (70+ Mbps), stalling playback and pushing active host memory into swap.
 
 ### Optimization
-Mount an in-memory `tmpfs` volume for transcode scratch space:
+Bind-mount `/transcode` to the NVMe tier with Btrfs No-CoW (`+C`) enabled before first use, and exclude transient segments from Restic backups using declarative labels:
 
 ```yaml
 services:
   jellyfin:
     image: jellyfin/jellyfin:latest
-    tmpfs:
-      - /transcode:size=4G,mode=1777
+    volumes:
+      - ${DOCKER_DATA_DIR:?See env.example for default.}/jellyfin/data/transcode:/transcode
+    labels:
+      - homelab.backup.exclude=/transcode
+      - homelab.storage.btrfs=/transcode
 ```
-* Point Jellyfin's transcode path to `/transcode` in the WebUI under **Dashboard -> Playback -> Transcoding**.
-* Temporary video segments exist strictly in RAM and evaporate upon stream completion.
+* Create the empty host directory and run `chattr +C` before starting the container (automated on subsequent runs by `manage.sh setup` via `homelab.storage.btrfs=/transcode`).
+* In Jellyfin (**Dashboard -> Playback -> Transcoding**), set the transcode path to `/transcode`, enable **Throttle transcodes** (`ThrottleDelaySeconds: 180`), and enable **Delete segments** (`SegmentKeepSeconds: 300`) so `ffmpeg` does not fill storage ahead of playback.
 
 ---
 

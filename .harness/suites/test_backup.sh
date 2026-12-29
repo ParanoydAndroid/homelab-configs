@@ -184,7 +184,16 @@ test_backup_declarative_exclusion_discovery() {
     return 1
   fi
 
-  printf "Declarative exclusion verified: %s" "$(grep 'qbittorrent/data/incomplete' <<< "${excludes_out}" | head -n 1)"
+  local matched="qbittorrent/data/incomplete"
+  if is_service_enabled "jellyfin"; then
+    if ! grep -q "jellyfin/data/transcode" <<< "${excludes_out}"; then
+      printf "Expected jellyfin/data/transcode exclusion not found in output"
+      return 1
+    fi
+    matched="${matched}, jellyfin/data/transcode"
+  fi
+
+  printf "Declarative exclusions verified: %s" "${matched}"
   return 0
 }
 

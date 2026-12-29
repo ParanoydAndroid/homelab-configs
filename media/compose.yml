@@ -34,9 +34,8 @@ services:
       JELLYFIN_PublishedServerUrl: http://jellyfin:8096
     volumes:
       - ${DOCKER_DATA_DIR:?See env.example for default.}/jellyfin/data/config:/config
+      - ${DOCKER_DATA_DIR:?See env.example for default.}/jellyfin/data/transcode:/transcode
       - ${MEDIA_DIR:?See env.example for default.}:/data/media:ro
-    tmpfs:
-      - /transcode:size=4G,mode=1777
     ports:
       - 8022:7359/udp
     networks:
@@ -44,6 +43,8 @@ services:
     labels:
       - homelab.stack.priority=30
       - homelab.backup.sqlite=/config/data/jellyfin.db
+      - homelab.backup.exclude=/transcode
+      - homelab.storage.btrfs=/transcode
       - caddy=jellyfin.kamaka.tech, jellyfin.kamakakai.com, media.kamaka.tech, media.kamakakai.com
       - caddy.reverse_proxy={{upstreams 8096}}
       - caddy.import=cloudflare_tls jellyfin_hardening

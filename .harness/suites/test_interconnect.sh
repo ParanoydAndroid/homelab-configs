@@ -365,11 +365,125 @@ test_interconnect_jellyfin_moonfin_games() {
   return 0
 }
 
+# ------------------------------------------------------------------------------
+# Function: test_interconnect_jellyfin_transcoding_config
+# Description:
+#   Verifies that Jellyfin's /transcode scratch path is backed by a writable
+#   persistent mount rather than tmpfs, confirms Btrfs No-CoW (+C) on the host
+#   transcode directory when running on Btrfs, and validates encoding settings
+#   via GET /System/Configuration/encoding (throttling, segment deletion, QSV,
+#   tone mapping, HEVC encoding, low-power encoders, and VP9/AV1 HW decode).
+# Arguments:
+#   None.
+# Environment/Globals:
+#   Reads REPO_DIR (via .env for DOCKER_DATA_DIR and media/.env for
+#   JELLYFIN_API_KEY) and checks service state via is_service_enabled.
+# Side Effects:
+#   Executes read-only Docker inspect, filesystem attribute, and loopback HTTP
+#   API probes against jellyfin.
+# Return / Exit Codes:
+#   0  - Transcode mount, No-CoW flag (if Btrfs), and encoding config valid.
+#   1  - tmpfs mount present, directory unwritable/missing +C, or config drift.
+#   77 - Skipped because jellyfin is omitted or disabled.
+# ------------------------------------------------------------------------------
+test_interconnect_jellyfin_transcoding_config() {
+  if ! is_service_enabled "jellyfin"; then
+    printf "Service 'jellyfin' omitted or disabled"
+    return 77
+  fi
+
+  # Ensure /transcode is no longer backed by RAM tmpfs
+  local tmpfs_cfg
+  tmpfs_cfg="$(docker inspect jellyfin --format '{{json .HostConfig.Tmpfs}}' 2>/dev/null || true)"
+  if [[ "${tmpfs_cfg}" == *"/transcode"* ]]; then
+    printf "Jellyfin /transcode is still mounted as tmpfs (%s)" "${tmpfs_cfg}"
+    return 1
+  fi
+
+  if ! docker exec jellyfin test -w /transcode >/dev/null 2>&1; then
+    printf "Directory /transcode is not writable inside jellyfin"
+    return 1
+  fi
+
+  # Verify Btrfs No-CoW flag on host transcode directory when backed by Btrfs
+  local data_dir
+  data_dir="$(grep -E '^DOCKER_DATA_DIR=' "${REPO_DIR}/.env" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r' || true)"
+  if [[ -n "${data_dir}" ]]; then
+    local transcode_host_dir="${data_dir}/jellyfin/data/transcode"
+    if [[ ! -d "${transcode_host_dir}" ]]; then
+      printf "Host transcode directory not found: %s" "${transcode_host_dir}"
+      return 1
+    fi
+    if command -v lsattr >/dev/null 2>&1; then
+      local fs_type
+      fs_type="$(stat -f -c '%T' "${transcode_host_dir}" 2>/dev/null || true)"
+      if [[ "${fs_type}" == "btrfs" ]]; then
+        # Match 'C' strictly within the attribute flags column (first field)
+        if ! lsattr -d "${transcode_host_dir}" 2>/dev/null | awk '{print $1}' | grep -q 'C'; then
+          printf "Btrfs No-CoW (+C) flag missing on %s" "${transcode_host_dir}"
+          return 1
+        fi
+      fi
+    fi
+  fi
+
+  # Extract JELLYFIN_API_KEY from media/.env without echoing it to logs
+  local jf_key
+  jf_key="$(grep -E '^JELLYFIN_API_KEY=' "${REPO_DIR}/media/.env" 2>/dev/null | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r' || true)"
+  if [[ -z "${jf_key}" ]]; then
+    printf "JELLYFIN_API_KEY not found in media/.env"
+    return 1
+  fi
+
+  # Query Jellyfin's official encoding configuration endpoint over loopback
+  local enc_json
+  enc_json="$(docker exec jellyfin curl -fsS --max-time 15 \
+    -H "Authorization: MediaBrowser Token=\"${jf_key}\"" \
+    "http://127.0.0.1:8096/System/Configuration/encoding" 2>/dev/null || true)"
+  if [[ -z "${enc_json}" ]]; then
+    printf "Failed to query /System/Configuration/encoding from jellyfin"
+    return 1
+  fi
+
+  local check_err
+  check_err="$(printf '%s' "${enc_json}" | python3 -c '
+import json, sys
+cfg = json.load(sys.stdin)
+expected = {
+    "TranscodingTempPath": "/transcode",
+    "EnableThrottling": True,
+    "EnableSegmentDeletion": True,
+    "HardwareAccelerationType": "qsv",
+    "EnableTonemapping": True,
+    "AllowHevcEncoding": True,
+    "EnableIntelLowPowerH264HwEncoder": True,
+    "EnableIntelLowPowerHevcHwEncoder": True,
+}
+errors = [f"{k}={cfg.get(k)!r} (expected {v!r})" for k, v in expected.items() if cfg.get(k) != v]
+codecs = set(cfg.get("HardwareDecodingCodecs") or [])
+for req in ("vp9", "av1"):
+    if req not in codecs:
+        errors.append(f"HardwareDecodingCodecs missing {req!r}")
+if errors:
+    print("; ".join(errors))
+    sys.exit(1)
+' 2>&1 || true)"
+
+  if [[ -n "${check_err}" ]]; then
+    printf "Jellyfin encoding configuration mismatch: %s" "${check_err}"
+    return 1
+  fi
+
+  printf "Jellyfin transcoding config valid (NVMe No-CoW /transcode, throttling, deletion, QSV/HEVC/tonemapping, VP9/AV1)"
+  return 0
+}
+
 suite_interconnect() {
   init_suite "4. Inter-Container DNS, Sockets & Service Interconnections"
 
   run_test test_interconnect_jellyfin_to_seerr "Check Jellyfin -> Seerr (http://seerr:5055/api/v1/status)"
   run_test test_interconnect_jellyfin_moonfin_games "Check Jellyfin Moonfin retro games library & local EmulatorJS cores"
+  run_test test_interconnect_jellyfin_transcoding_config "Check Jellyfin NVMe No-CoW transcode mount & QSV encoding config"
   run_test test_interconnect_radarr_to_qbittorrent "Check Radarr -> qBittorrent (http://qbittorrent:8081)"
   run_test test_interconnect_radarr_to_prowlarr "Check Radarr -> Prowlarr (http://prowlarr:9696/ping)"
   run_test test_interconnect_sonarr_to_qbittorrent "Check Sonarr -> qBittorrent (http://qbittorrent:8081)"
